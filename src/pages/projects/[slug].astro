@@ -33,7 +33,7 @@ const { Content } = await render(project);
           <h3>Role</h3><p>{d.role}</p>
           <h3>Context</h3><p>{d.context}</p>
           <h3>Stack</h3><div class="stack">{d.stack.map((s) => <span>{s}</span>)}</div>
-          {d.links.length > 0 && <><h3>Links</h3><p>{d.links.map((l) => <a href={l.href}>{l.label}</a>)}</p></>}
+          {d.links.length > 0 && <><h3>Links</h3><p class="side-links">{d.links.map((l) => <a href={l.href}>{l.label}</a>)}</p></>}
         </aside>
       </div>
 

@@ -1,0 +1,96 @@
+---
+title: Intel Physical AI Hackathon
+tagline: A robot arm that looks at a cube from every side, finds the defective ones and sorts them, built in 40 hours.
+summary: "A team of four at the Intel Physical AI Challenge in Zürich: an SO-101 arm inspects each Duplo cube with an anomaly model on OpenVINO and sorts it. I built the overhead perception, the hand-safety guard and the defect-detection experiments."
+order: 2
+period: Dec 2026
+status: Finished
+role: Perception, safety and defect detection · team of four
+kind: Software + Hardware
+context: Intel Physical AI Challenge · European Robotics House, Zürich
+stack: [Python, OpenCV, OpenVINO, Anomalib, PatchCore, YOLOv8, RealSense D415, SO-101 arm, Physical AI Studio]
+highlights:
+  - { value: '40 h', label: 'to build it, from kickoff to demos' }
+  - { value: '18', label: 'teams stayed to the end' }
+  - { value: '4', label: 'people on the team' }
+  - { value: '97 %', label: 'of cubes detected on a low-angle test video, up from 83 %' }
+cover: /projects/intel-physical-ai-hackathon/cover.jpg
+coverPosition: center
+coverKind: Photo
+coverNote: "The station: the SO-101 arm, the three plates and a RealSense camera on a tripod"
+links:
+  - { label: 'Team repository on GitHub', href: 'https://github.com/Camedpc/RobotX-intel-physical-ai-hackathon' }
+  - { label: 'The hackathon (Luma)', href: 'https://luma.com/d3pjvggt' }
+---
+import Video from '../../components/Video.astro';
+import Figure from '../../components/Figure.astro';
+
+## The challenge
+
+Intel and the European Robotics House asked one question: can you build a robot that sees, thinks and acts? Over a weekend in Zürich, teams of three or four had 40 hours to make an SO-101 robot arm find defective objects with computer vision and sort them, then optimise everything with OpenVINO across the CPU, integrated GPU and NPU of an Intel Core Ultra laptop. The judges weighed task success, use of Intel technology, efficiency and creativity equally.
+
+Eighteen teams stayed to the end. Most participants were master's or PhD students or working robotics engineers, and I was probably the youngest person there.
+
+## What we built
+
+We called it Robot'X. The arm takes Duplo cubes one by one from a purple plate, turns its wrist around each cube so the wrist camera sees every wall, and scores the pictures with an anomaly model. It then tips the cube over to see the other side, scans again, and puts the cube on the blue plate if it is good or on the orange one if it is defective. This repeats until the source plate is empty.
+
+Our central decision was to use learning only where it is needed. Everything that is geometry (picking from the plate, finding the cube, the scan path, the verdict) is ordinary code that we can read and debug. Learned policies handle the two motions that are hard to program: flipping a cube on the table and placing it on a plate chosen by a language instruction. The defect detector is trained on good cubes only, so it needs no examples of defects.
+
+<Video src="/projects/intel-physical-ai-hackathon/station-run.mp4" poster="/projects/intel-physical-ai-hackathon/station-run-poster.jpg" caption="The arm at our station, handling cubes between the plates (phone footage)." />
+
+## My part
+
+<Figure src="/projects/intel-physical-ai-hackathon/team.jpg" kind="Photo" caption="The team at our station in Zürich, making the X of Robot'X." />
+
+I worked with three other Polytechnique students from the engineering programme: [Camille Duparc](https://www.linkedin.com/in/camille-dprc/), [Louis Peyrou-Lauga](https://www.linkedin.com/in/louis-peyrou-lauga/) and [Justin Verastegui Munoz](https://www.linkedin.com/in/justin-verastegui-munoz-b4037a318/). We split the system by area. They built the robot side: pick-and-place, the 360° scan, the 3D map of the cube's faces, the learned policies, the orchestrator, the demo screen and the benchmark kit. I owned three areas:
+
+- **Overhead perception.** A tracker that keeps every cube's identity, and counters that tell the robot when to stop. On a hard low-angle video, cube detection rose from 83 % to 97 %.
+- **Safety.** A hand detector on OpenVINO that stops the arm when a person reaches in, with no false stops on the robot-only test runs.
+- **Defect detection.** The way each cube is cropped and scored, and the experiments behind it. On real black-marker defects it reached 0.93 AUROC averaged over three seconds of video, where 0.5 is chance and 1.0 is perfect.
+
+Beyond those, I helped shape the architecture, wrote the challenge analysis and wrote the team's 13-page solution document.
+
+## Seeing the table
+
+An overhead RealSense camera watches the table. My tracker gives every cube and plate an id that survives being hidden by the arm, lifted and carried. Colour is the identity, a team decision, and a track that is not seen is kept with a reason: covered, moved while unseen, held by the gripper, or inside a plate. It updates about twenty times a second on the laptop and copes with shadows, glare and a camera that changes its exposure: the table plane is fitted in depth, and the camera source locks exposure and recovers from a power-state error mid-run.
+
+<Video src="/projects/intel-physical-ai-hackathon/tracker-demo.mp4" poster="/projects/intel-physical-ai-hackathon/tracker-demo-poster.jpg" caption="The live app: a hand moves cubes between plates and each keeps its number. Right: the masked feed, where only chosen objects keep their colour." />
+
+Two counters tell the robot when to stop. The plate counter reports how many cubes are left on the source plate, using the count that the last clear frames agree on, so an arm above the plate never makes the number jump. The work-area counter raises a stop signal when more than one cube is in the middle of the table. I also built a masked feed that greys out everything except the chosen objects, to test whether it helps the learned policies, which had been mixing up plate colours.
+
+<Video src="/projects/intel-physical-ai-hackathon/plate-counter.mp4" poster="/projects/intel-physical-ai-hackathon/plate-counter-poster.jpg" caption="How the plate counter works, step by step: grey the table, find blobs, split by colour, count the pieces." />
+
+The perception code has about 340 unit tests, plus tools to replay a recording through the tracker and score it. I also wrote a two-camera antiglare baseline, but it was never validated on real data, so it is not part of the demo.
+
+## Keeping hands safe
+
+An arm moving next to people needs a stop. The public hand detector I tried called our white gripper a hand, so I fine-tuned a small YOLOv8 model on a recording of hands plus eleven hand-free robot runs and exported it to OpenVINO. It stops the arm after two consecutive detections, releases after 0.75 seconds without one, and fails safe: a missing model, a stalled camera or an inference error all count as "not safe". On my recordings it found a hand in every held-out frame that had one.
+
+<Video src="/projects/intel-physical-ai-hackathon/hand-guard.mp4" poster="/projects/intel-physical-ai-hackathon/hand-guard-poster.jpg" caption="The guard on a recording: SAFE with the table clear, STOP as soon as hands reach in." />
+
+The team's benchmark kit measured it at 25.7 ms on the CPU and about 2.4 ms on both the integrated GPU and the NPU, so it can run always on the NPU and leave the GPU to the anomaly model. The limits are real: it was trained on one person and one camera view, it is a software aid and not a certified safety function, and it was not yet connected to the robot loop when we wrote the documentation.
+
+## Finding the defects
+
+The detector is PatchCore from Anomalib: it stores patches from pictures of good cubes and flags anything that does not match. An early test with synthetic images alone was not usable, so everything after that used real crops. My work was in how a cube is shown to the model.
+
+To a model, the white gripper next to a brick looks like glare. So each frame is cut down to the brick's silhouette on a flat grey background and scored on the middle of the brick, where marks are. In a synthetic test, loose crops flagged all 80 normal frames and tight crops flagged none, while 55 of 56 fake defects were still caught. Together with switching from PaDiM to PatchCore, this took AUROC from 0.79 to 0.998 on green bricks and from 0.85 to 0.97 on red ones.
+
+<Figure src="/projects/intel-physical-ai-hackathon/crop-pipeline.jpg" kind="Screenshot" caption="The per-frame recipe on four views of a brick: colour mask, silhouette, tight crop on grey, centre zone, and an example mark." />
+
+Those numbers used fake defects, and they did not predict reality. With real black-marker marks the score was 0.80 per frame, 0.89 averaged over two seconds and 0.93 over three, and the anomaly map lands on the mark in every view.
+
+<Figure src="/projects/intel-physical-ai-hackathon/defect-maps.jpg" kind="Screenshot" caption="The nine highest-scoring frames of a defective cube. Left of each pair: the original; right: the anomaly map, centred on the black mark." />
+
+Not everything worked. On 360° scans of a red brick the score stayed around 0.5, and cream bricks needed a new silhouette rule and still only reached 0.54 with PatchCore. I also built the dataset builder and a tool that draws every pipeline step on a video.
+
+## How it ended
+
+The judges picked three winning teams, and we were not one of them. When we wrote the documentation on the last day, these parts were proven on the real arm: pick-and-place, the 26–30 second inspection scan, anomaly maps landing on real marks, the Pi0.5 sorting policy on the integrated GPU, and the hand guard. The whole loop end to end, a calibrated decision threshold and full-cycle power and temperature numbers were still open.
+
+## What I took from it
+
+- **Judge on real defects.** Fake defects gave AUROC above 0.97 and told me almost nothing about real marks, so I kept whole episodes held out and tested on real ones.
+- **The threshold belongs to the station.** Anomalib's built-in threshold flagged 94 of 132 good crops on new footage, so it has to come from good cubes scanned with the real setup.
+- **Cover every view.** A model that has never seen the hollow underside of a brick will call it a defect, so training has to show every side the camera shows.
