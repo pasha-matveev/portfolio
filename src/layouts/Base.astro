@@ -10,6 +10,16 @@ const { title, description = 'Portfolio of Pavel Matveev — software and roboti
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f4f5f9" />
+    <script is:inline>
+      // Runs before first paint so there is no flash of the wrong theme.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem('theme'); } catch (e) {}
+        if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#0e1016' : '#f4f5f9';
+      })();
+    </script>
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
