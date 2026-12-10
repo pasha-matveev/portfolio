@@ -20,10 +20,12 @@ coverKind: Photo
 coverNote: "The station: the SO-101 arm, the three plates and a RealSense camera on a tripod"
 links:
   - { label: 'Team repository on GitHub', href: 'https://github.com/Camedpc/RobotX-intel-physical-ai-hackathon' }
+  - { label: "Camille's follow-up: anomaly detection on Duplo bricks", href: 'https://github.com/Camedpc/anomaly-detection-lego-duplo' }
   - { label: 'The hackathon (Luma)', href: 'https://luma.com/d3pjvggt' }
 ---
 import Video from '../../components/Video.astro';
 import Figure from '../../components/Figure.astro';
+import Gallery from '../../components/Gallery.astro';
 
 ## The challenge
 
@@ -33,17 +35,24 @@ Eighteen teams stayed to the end. Most participants were master's or PhD student
 
 ## What we built
 
-We called it Robot'X. The arm takes Duplo cubes one by one from a purple plate, turns its wrist around each cube so the wrist camera sees every wall, and scores the pictures with an anomaly model. It then tips the cube over to see the other side, scans again, and puts the cube on the blue plate if it is good or on the orange one if it is defective. This repeats until the source plate is empty.
+The arm takes Duplo cubes one by one from a purple plate, turns its wrist around each cube so the wrist camera sees every wall, and scores the pictures with an anomaly model. It then tips the cube over to see the other side, scans again, and puts the cube on the blue plate if it is good or on the orange one if it is defective. This repeats until the source plate is empty.
 
 Our central decision was to use learning only where it is needed. Everything that is geometry (picking from the plate, finding the cube, the scan path, the verdict) is ordinary code that we can read and debug. Learned policies handle the two motions that are hard to program: flipping a cube on the table and placing it on a plate chosen by a language instruction. The defect detector is trained on good cubes only, so it needs no examples of defects.
 
-<Video src="/projects/intel-physical-ai-hackathon/station-run.mp4" poster="/projects/intel-physical-ai-hackathon/station-run-poster.jpg" caption="The arm at our station, handling cubes between the plates (phone footage)." />
+## The result: two learned policies on the real arm
+
+The most impressive thing we made in the 40 hours is the learned part, and it is what the station ended up showing. The two motions we did not program are vision-language-action policies: Pi0.5 models fine-tuned by imitation learning from demonstrations on the arm, trained with Intel's Physical AI Studio on a cloud GPU and run on the laptop's integrated GPU at the station. We built them together as a team, and everyone took part. One policy flips a cube so that the wrist camera can see its hidden side. The other carries the cube to the plate named in an English sentence.
+
+<Gallery>
+  <Video src="/projects/intel-physical-ai-hackathon/vla-flipping.mp4" poster="/projects/intel-physical-ai-hackathon/vla-flipping-poster.jpg" caption="The flipping policy: the arm picks up a cube, turns it over and puts it back (phone footage)." />
+  <Video src="/projects/intel-physical-ai-hackathon/vla-sorting.mp4" poster="/projects/intel-physical-ai-hackathon/vla-sorting-poster.jpg" caption="The sorting policy: the arm takes a cube to the plate chosen by a language instruction (phone footage)." />
+</Gallery>
 
 ## My part
 
 <Figure src="/projects/intel-physical-ai-hackathon/team.jpg" kind="Photo" caption="The team at our station in Zürich, making the X of Robot'X." />
 
-I worked with three other Polytechnique students from the engineering programme: [Camille Duparc](https://www.linkedin.com/in/camille-dprc/), [Louis Peyrou-Lauga](https://www.linkedin.com/in/louis-peyrou-lauga/) and [Justin Verastegui Munoz](https://www.linkedin.com/in/justin-verastegui-munoz-b4037a318/). We split the system by area. They built the robot side: pick-and-place, the 360° scan, the 3D map of the cube's faces, the learned policies, the orchestrator, the demo screen and the benchmark kit. I owned three areas:
+I worked with three other Polytechnique students from the engineering programme, all of us members of the {"Robot'X"} organization: [Camille Duparc](https://www.linkedin.com/in/camille-dprc/), [Louis Peyrou-Lauga](https://www.linkedin.com/in/louis-peyrou-lauga/) and [Justin Verastegui Munoz](https://www.linkedin.com/in/justin-verastegui-munoz-b4037a318/). We split the system by area, but the learned policies were a team effort in which all four of us took part. They built the robot side: pick-and-place, the 360° scan, the 3D map of the cube's faces, the orchestrator, the demo screen and the benchmark kit. I owned three areas:
 
 - **Overhead perception.** A tracker that keeps every cube's identity, and counters that tell the robot when to stop. On a hard low-angle video, cube detection rose from 83 % to 97 %.
 - **Safety.** A hand detector on OpenVINO that stops the arm when a person reaches in, with no false stops on the robot-only test runs.
@@ -87,7 +96,13 @@ Not everything worked. On 360° scans of a red brick the score stayed around 0.5
 
 ## How it ended
 
-The judges picked three winning teams, and we were not one of them. When we wrote the documentation on the last day, these parts were proven on the real arm: pick-and-place, the 26–30 second inspection scan, anomaly maps landing on real marks, the Pi0.5 sorting policy on the integrated GPU, and the hand guard. The whole loop end to end, a calibrated decision threshold and full-cycle power and temperature numbers were still open.
+The judges picked three winning teams, and we were not one of them. When we wrote the documentation on the last day, these parts were proven on the real arm: pick-and-place, the 26–30 second inspection scan, anomaly maps landing on real marks, the two Pi0.5 policies (flipping and sorting) on the integrated GPU, and the hand guard. The whole loop end to end, a calibrated decision threshold and full-cycle power and temperature numbers were still open.
+
+## After the hackathon: Camille's inspection tool
+
+Right after the event, Camille turned the detection part of our work into a standalone tool, [anomaly-detection-lego-duplo](https://github.com/Camedpc/anomaly-detection-lego-duplo). It is his project, and it builds on the hackathon recipe above (crop the brick on grey, score every frame with PatchCore). He added the rest: the brick's pose from the arm's joint angles, each anomaly map projected onto the brick's six faces, and fusion over the views, so a mark stays while a reflection fades. On 99 scans he recorded, it catches 36 of 38 defective bricks with no false alarm on the 61 good ones, on a single recording campaign. His repository has the method, the dataset and a short video.
+
+<Figure src="/projects/intel-physical-ai-hackathon/duplo-anomaly-tool.jpg" kind="Screenshot" caption="Camille's tool on a red brick: the black mark on the texture (left) and the fused anomaly map on the brick surface (right). Figure by Camille Duparc, from his repository (MIT)." />
 
 ## What I took from it
 
